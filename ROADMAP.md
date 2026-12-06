@@ -1059,8 +1059,31 @@ Moving a block never reached the RAG index. A drag or a Ctrl+Shift+↑/↓ move 
 - **Hash covers everything the chunker reads** — `hashBlockText(text)` becomes `hashBlock(previousBlockId, isHeading, text)`, a SHA-256 of `JSON.stringify([previousBlockId, isHeading, text])`, where `previousBlockId` is the previous indexed (non-empty) block in flat document order. A move now changes the hash of the moved block and of the blocks after its old and new positions, so closure rebuilds the old chunk without the block and the new neighbours' chunk with it, giving it its real context. Depth and parent stay out — `chunkBlocks` never reads them, so e.g. indenting a bullet (same flat order) still correctly re-embeds nothing. No schema change: a position change goes through the existing `changedBlockIds` path and hash write. Tested in the browser with moves and heading changes
 - **One-time rebuild** — every stored hash stops matching, so each document rebuilds all its chunks once on its next edit. `reindex-all-documents.ts` was run on dev (12 documents in 211s; no pre-run chunk left on a non-deleted document, BM25 corpus stats match the real chunks)
 
+## Document Outline ("On this page") ✅
+
+> Branch: `release-document-web-outline` (feature branch `document-web-outline`) — merged 2026-12-06
+
+A navigable outline of the open document's headings (spec: Converge doc 406). Web only: no server, shared-package or database changes.
+
+### Web (React frontend)
+
+- **Data layer** — `useOutline` rebuilds the heading list from the editor after every 150 ms pause in editing (local and remote edits), after the first sync and when the editor changes, keeping the old array when nothing changed. It tracks the current section from the scroll position (the last heading above 25% of the editor height) and writes atoms only, so the editor page never re-renders on scroll. A rebuild measured about 1.6 ms at ~1,100 blocks. The editor header's desktop breadcrumb shows the current section as its last segment.
+- **Minimap and hover card** — a thin column of dashes at the right edge, one per entry with the current section in the accent colour; hover or focus expands it into a floating card (closes 150 ms after the pointer leaves, Esc closes it) with the outline as nested rows. It shows for any document with at least one heading.
+- **Tree behaviour** — the document title is the first entry. Headings with children start collapsed and only the branch holding the current section opens, so you always see where you are; a heading the user opened or closed stays that way (explicit open/closed choices, reset per document). The highlight falls back to the nearest visible ancestor when the current heading sits in a collapsed branch.
+- **Pinned panel and filter** — a pin button on the card turns the outline into a 260px column beside the page (remembered in localStorage; from 1280px up). A "Filter headings" input matches heading text case-insensitively, shows the matches flat with the matched text highlighted and a "3 of 5" count. Ctrl+Shift+O (⌘⇧O) pins the outline and focuses the filter, and unpins when pressed with the filter focused.
+- **Keyboard navigation** — after the shortcut, ↓ moves focus from the filter into the list (a `role="tree"` with one row in the tab order); ↑↓ walk the visible headings, → expands, ← collapses or, with nothing to collapse, goes to the parent, ↑ on the first row returns to the filter, ↵ jumps and puts the text cursor at the end of the heading, Esc returns focus to the editor. The hover card has the same keys. Keyboard focus shows as gold text on the hover fill.
+- **Phone** — below 640px an icon-only round button at the bottom centre opens an "On this page" bottom sheet with the same list; choosing a heading closes the sheet and scrolls there. Hidden when the document has no headings.
+
+### Tooling / docs
+
+- `CLAUDE.md` documents the outline's structure and conventions
+
 ## Upcoming
 
+- Outline: filter matching is a plain case-insensitive substring; the design mockup implies word-start matching ("p" → "3 of 5") — decide whether to switch
+- Outline: scroll-spy checks headings top-down, so its cost grows with the number of headings above the viewport (0–2.3 ms at 134 headings); a binary search would make it flat
+- Outline: Ctrl+Shift+O may be reserved by some real browsers — check it in a real browser; and check a document with only one or two headings live (all dev documents have 50+)
+- Outline: spec doc 406 still says the outline shows from "3 headings"; it now shows from 1
 - ⌘K title search has no minimum similarity — `/document/library/search` returns the closest titles even for nonsense, so "Jump to" is never empty and the palette's "No matches" state can't appear; needs a cutoff in `searchLibraryDocuments`
 - ⌘K semantic search always returns its top 10, even for a meaningless query — no relevance threshold on the rerank score; would need tuning on real queries
 - Lexical prefix match on the last query term (`term:*`), so a partly typed word ("RA") already matches ("RAG") — BM25's term-frequency parsing would need prefix matching too
