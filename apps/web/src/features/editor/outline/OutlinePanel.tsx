@@ -18,6 +18,8 @@ import {
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Tooltip from "@/components/ui/Tooltip";
+import type { EditorInstance } from "@/features/editor/lib/checkpointDiffUtils";
+import jumpToHeadingAndEdit from "./jumpToHeadingAndEdit";
 import { filterOutline } from "./outlineFilter";
 import OutlineList from "./OutlineList";
 import scrollToHeading from "./scrollToHeading";
@@ -30,34 +32,38 @@ const KEY_CAP_CLASS =
 /**
  * The pinned outline: a 260px column beside the page with a filter input,
  * the outline list and a shortcut hint. Typing in the filter shows the
- * matching headings flat with a "3 of 5" count; ↑↓ move the cursor row, ↵
- * jumps to it, and esc clears the filter (then hands focus back to the
- * editor). Shown from `xl` up only.
+ * matching headings flat with a "3 of 5" count; ↓ moves focus from the
+ * filter into the list, where ↑↓ walk the headings, → and ← expand and
+ * collapse them, and ↑ on the first row returns to the filter. ↵ jumps to a
+ * heading and puts the text cursor there; esc clears the filter, or from an
+ * empty filter or the list hands focus back to the editor. Shown from `xl`
+ * up only.
  * @param scrollRef - the editor's scroll container, scrolled when an entry is chosen
+ * @param editor - the live editor, where a keyboard jump places the text cursor
  */
 const OutlinePanel = ({
     scrollRef,
+    editor,
 }: {
     scrollRef: RefObject<HTMLDivElement | null>;
+    editor: EditorInstance | null;
 }) => {
     const entries = useAtomValue(outlineEntriesAtom);
     const activeId = useAtomValue(activeHeadingIdAtom) ?? TITLE_ENTRY_ID; // above the first heading the title is current
     const setPinned = useSetAtom(outlinePinnedAtom);
     const [wantsFocus, setWantsFocus] = useAtom(outlineFilterFocusRequestAtom); // the shortcut asked for the filter to be focused
     const [query, setQuery] = useState(""); // what the user typed in the filter
-    const [cursorId, setCursorId] = useState<string | null>(null); // row the arrow keys moved to, if it is still a match
     const inputRef = useRef<HTMLInputElement>(null);
+    const listBoxRef = useRef<HTMLDivElement>(null); // wraps the list, to move focus into it
 
     const isFiltering = query.trim() !== "";
     const matches = useMemo(
         () => filterOutline(entries, query),
         [entries, query],
     );
-    // The cursor row: where the arrow keys left it, else the current section if it matches, else the first match.
+    // The cursor row, which ↵ in the filter jumps to: the current section if it matches, else the first match.
     let activeCursorId: string | null = null;
-    if (matches.some((m) => m.blockId === cursorId)) activeCursorId = cursorId;
-    else if (matches.some((m) => m.blockId === activeId))
-        activeCursorId = activeId;
+    if (matches.some((m) => m.blockId === activeId)) activeCursorId = activeId;
     else if (matches.length > 0) activeCursorId = matches[0].blockId;
 
     // Focuses the filter when the shortcut asked for it, including right after this panel mounts.
@@ -72,25 +78,35 @@ const OutlinePanel = ({
         if (scrollRef.current) scrollToHeading(scrollRef.current, blockId);
     };
 
-    /** ↑↓ move the cursor row, ↵ jumps to it, esc clears the filter, or when it is empty returns focus to the editor. */
+    /** Jumps to the entry and puts the text cursor there, for keyboard use. */
+    const handleJump = (blockId: string) => {
+        if (scrollRef.current)
+            jumpToHeadingAndEdit(editor, scrollRef.current, blockId);
+    };
+
+    /** Hands keyboard focus back to the editor. */
+    const focusEditor = () => {
+        scrollRef.current
+            ?.querySelector<HTMLElement>('[contenteditable="true"]')
+            ?.focus();
+    };
+
+    /** ↓ moves focus into the list, ↵ jumps to the cursor row, esc clears the filter, or when it is empty returns focus to the editor. */
     const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (e.key === "ArrowDown") {
             e.preventDefault();
-            let index = matches.findIndex((m) => m.blockId === activeCursorId);
-            index += e.key === "ArrowDown" ? 1 : -1;
-            if (index >= 0 && index < matches.length)
-                setCursorId(matches[index].blockId);
+            listBoxRef.current
+                ?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')
+                ?.focus();
         } else if (e.key === "Enter") {
             e.preventDefault();
-            if (activeCursorId) handleSelect(activeCursorId);
+            if (activeCursorId) handleJump(activeCursorId);
         } else if (e.key === "Escape") {
             if (query !== "") {
                 setQuery("");
             } else {
                 inputRef.current?.blur();
-                scrollRef.current
-                    ?.querySelector<HTMLElement>('[contenteditable="true"]')
-                    ?.focus();
+                focusEditor();
             }
         }
     };
@@ -136,9 +152,12 @@ const OutlinePanel = ({
                     }
                 />
             </div>
-            <div className="flex min-h-0 flex-col px-3">
+            <div ref={listBoxRef} className="flex min-h-0 flex-col px-3">
                 <OutlineList
                     onSelect={handleSelect}
+                    onActivate={handleJump}
+                    onEscape={focusEditor}
+                    onExitUp={() => inputRef.current?.focus()}
                     filtered={
                         isFiltering
                             ? { query, matches, cursorId: activeCursorId }

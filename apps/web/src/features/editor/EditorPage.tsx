@@ -55,7 +55,7 @@ const EditorPage = () => {
 
     return (
         // The editor header draws its own phone top bar once the document is ready.
-        <OutlineLayout scrollRef={scrollRef}>
+        <OutlineLayout scrollRef={scrollRef} editor={editor}>
             {documentStatus !== "ready" && <MobileTopBar />}
             {/* ready implies a numeric documentId (useDocumentFetch reports a missing one as notFound) */}
             {documentStatus === "ready" && documentId !== undefined && (
@@ -90,7 +90,7 @@ const EditorPage = () => {
             {(documentStatus === "loading" || documentStatus === "ready") && (
                 <div ref={scrollRef} className="flex-1 overflow-y-auto">
                     {/* Document outline: dashes at the right edge, expanding on hover */}
-                    <OutlineMinimap scrollRef={scrollRef} />
+                    <OutlineMinimap scrollRef={scrollRef} editor={editor} />
                     {/* Centered document column: 880px of text, plus BlockNote's
                         side gutters (54px, where its drag handle sits; 20px on
                         phones), which the title and banner repeat so everything

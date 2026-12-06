@@ -8,9 +8,11 @@ const INDENT_STEP_PX = 14; // horizontal indent added per nesting step
 /**
  * One line of the outline list: a ▾ / ▸ toggle in the left gutter when the
  * heading has children, and the heading text as a jump button. The current
- * section gets the selected background.
+ * section gets the selected background. The row itself is the tree item that
+ * takes keyboard focus; its two buttons are for the mouse only.
  * @param row - what to show: heading, indent and toggle state
  * @param isActive - whether this is the current section
+ * @param isTabbable - whether this is the one row reached with Tab
  * @param onSelect - jumps to the heading
  * @param onToggle - expands or collapses the heading's children
  * @param query - filter text; the parts of the heading that match it are shown in the accent colour
@@ -18,12 +20,14 @@ const INDENT_STEP_PX = 14; // horizontal indent added per nesting step
 const OutlineRow = ({
     row,
     isActive,
+    isTabbable,
     onSelect,
     onToggle,
     query,
 }: {
     row: OutlineRowData;
     isActive: boolean;
+    isTabbable: boolean;
     onSelect: () => void;
     onToggle: () => void;
     query?: string;
@@ -32,9 +36,14 @@ const OutlineRow = ({
 
     return (
         <div
+            role="treeitem"
+            data-outline-id={row.heading.blockId}
+            tabIndex={isTabbable ? 0 : -1}
+            aria-level={row.depth + 1}
+            aria-expanded={row.hasChildren ? !row.isCollapsed : undefined}
             aria-current={isActive}
             className={cn(
-                "flex items-start rounded-lg",
+                "flex items-start rounded-lg outline-none focus-visible:ring-1 focus-visible:ring-fg-secondary",
                 isActive && "bg-surface-selected",
             )}
             style={{ paddingLeft: row.depth * INDENT_STEP_PX }}
@@ -44,8 +53,8 @@ const OutlineRow = ({
                     <button
                         type="button"
                         onClick={onToggle}
+                        tabIndex={-1}
                         aria-label={row.isCollapsed ? "Expand" : "Collapse"}
-                        aria-expanded={!row.isCollapsed}
                         className="rounded p-0.5 text-fg-muted hover:text-fg"
                     >
                         {row.isCollapsed ? (
@@ -59,6 +68,7 @@ const OutlineRow = ({
             <button
                 type="button"
                 onClick={onSelect}
+                tabIndex={-1}
                 className={cn(
                     "min-w-0 flex-1 break-words py-1.5 pr-2 text-left text-[13px] leading-[1.35]",
                     isEmphasized

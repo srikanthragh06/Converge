@@ -8,6 +8,8 @@ import {
     TITLE_ENTRY_ID,
 } from "@/atoms/outline";
 import { cn } from "@/lib/utils";
+import type { EditorInstance } from "@/features/editor/lib/checkpointDiffUtils";
+import jumpToHeadingAndEdit from "./jumpToHeadingAndEdit";
 import OutlineCard from "./OutlineCard";
 import scrollToHeading from "./scrollToHeading";
 
@@ -28,11 +30,14 @@ const CLOSE_DELAY_MS = 150; // how long the card stays after the pointer leaves
  * hidden from `xl` up while the outline is pinned (the pinned column
  * replaces it).
  * @param scrollRef - the editor's scroll container, scrolled when an entry is chosen
+ * @param editor - the live editor, where a keyboard jump places the text cursor
  */
 const OutlineMinimap = ({
     scrollRef,
+    editor,
 }: {
     scrollRef: RefObject<HTMLDivElement | null>;
+    editor: EditorInstance | null;
 }) => {
     const isVisible = useAtomValue(isOutlineVisibleAtom);
     const entries = useAtomValue(outlineEntriesAtom);
@@ -63,6 +68,12 @@ const OutlineMinimap = ({
     /** Scrolls the editor to the chosen entry. */
     const handleSelect = (blockId: string) => {
         if (scrollRef.current) scrollToHeading(scrollRef.current, blockId);
+    };
+
+    /** Jumps to the entry and puts the text cursor there, for keyboard use. */
+    const handleActivate = (blockId: string) => {
+        if (scrollRef.current)
+            jumpToHeadingAndEdit(editor, scrollRef.current, blockId);
     };
 
     /** Pins the outline and closes the card, so it doesn't reappear open when the outline is unpinned. */
@@ -125,7 +136,11 @@ const OutlineMinimap = ({
                 </button>
             </div>
             {isOpen && (
-                <OutlineCard onSelect={handleSelect} onPin={handlePin} />
+                <OutlineCard
+                    onSelect={handleSelect}
+                    onActivate={handleActivate}
+                    onPin={handlePin}
+                />
             )}
         </div>
     );
