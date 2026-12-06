@@ -11,6 +11,10 @@ import { hasAccess } from "@/lib/utils";
 import useEditorScrollGap from "./hooks/useEditorScrollGap";
 import useWriteLock from "./hooks/useWriteLock";
 import useScrollToBlock from "./hooks/useScrollToBlock";
+import useOutline from "./outline/useOutline";
+import OutlineMinimap from "./outline/OutlineMinimap";
+import OutlineLayout from "./outline/OutlineLayout";
+import OutlineMobileButton from "./outline/OutlineMobileButton";
 import Skeleton from "@/components/ui/Skeleton";
 import { useAtomValue } from "jotai";
 import DelayedRender from "@/components/common/DelayedRender";
@@ -47,11 +51,12 @@ const EditorPage = () => {
     ); // local, per-user write lock toggle (no effect on isEditable itself); also applies canWrite to the editor
 
     const syncStatus = useAtomValue(syncStatusAtom); // current Yjs sync state — drives skeleton vs. editor rendering
+    useOutline(editor, scrollRef); // keeps the document outline atoms (headings, current section) up to date
     useScrollToBlock(documentId); // scrolls to a ?blockId= deep link once the editor's content first becomes visible
 
     return (
         // The editor header draws its own phone top bar once the document is ready.
-        <>
+        <OutlineLayout scrollRef={scrollRef} editor={editor}>
             {documentStatus !== "ready" && <MobileTopBar />}
             {/* ready implies a numeric documentId (useDocumentFetch reports a missing one as notFound) */}
             {documentStatus === "ready" && documentId !== undefined && (
@@ -85,6 +90,9 @@ const EditorPage = () => {
             {/* Loading/ready state — unified scroll container so title and editor scroll together */}
             {(documentStatus === "loading" || documentStatus === "ready") && (
                 <div ref={scrollRef} className="flex-1 overflow-y-auto">
+                    {/* Document outline: dashes at the right edge, expanding on hover */}
+                    <OutlineMinimap scrollRef={scrollRef} editor={editor} />
+                    <OutlineMobileButton scrollRef={scrollRef} />
                     {/* Centered document column: 880px of text, plus BlockNote's
                         side gutters (54px, where its drag handle sits; 20px on
                         phones), which the title and banner repeat so everything
@@ -156,7 +164,7 @@ const EditorPage = () => {
                     </div>
                 </div>
             )}
-        </>
+        </OutlineLayout>
     );
 };
 
