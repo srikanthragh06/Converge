@@ -47,18 +47,9 @@ const useOutline = (
     // Rebuilds the heading list from the editor, keeping the old array when nothing changed.
     const recompute = useCallback(() => {
         if (!editor) return;
-        const t0 = performance.now(); // TEMP: phase 1 timing
-        const blocks = editor.document;
-        const t1 = performance.now(); // TEMP: phase 1 timing
-        const next = collectHeadings(blocks);
-        const t2 = performance.now(); // TEMP: phase 1 timing
-        const isSame = sameHeadings(store.get(outlineHeadingsAtom), next);
-        const t3 = performance.now(); // TEMP: phase 1 timing
-        if (!isSame) setHeadings(next);
-        const t4 = performance.now(); // TEMP: phase 1 timing
-        console.log(
-            `[outline] recompute ${(t4 - t0).toFixed(2)}ms: editor.document ${(t1 - t0).toFixed(2)}ms, walk ${(t2 - t1).toFixed(2)}ms, diff ${(t3 - t2).toFixed(2)}ms, atom ${isSame ? "unchanged (not set)" : `set in ${(t4 - t3).toFixed(2)}ms`}; ${next.length} headings`,
-        ); // TEMP: phase 1 timing
+        const next = collectHeadings(editor.document);
+        if (!sameHeadings(store.get(outlineHeadingsAtom), next))
+            setHeadings(next);
     }, [editor, setHeadings, store]);
 
     // Rebuilds once for a new editor, then after every pause in editing, and clears the outline when the editor goes away.
@@ -89,7 +80,6 @@ const useOutline = (
         if (!editor || !container) return;
 
         const updateActive = () => {
-            const start = performance.now(); // TEMP: phase 1 timing
             const line =
                 container.getBoundingClientRect().top +
                 container.clientHeight * ACTIVE_LINE_RATIO;
@@ -103,9 +93,6 @@ const useOutline = (
                 activeId = heading.blockId;
             }
             store.set(activeHeadingIdAtom, activeId);
-            console.log(
-                `[outline] scroll-spy ${(performance.now() - start).toFixed(2)}ms, active ${activeId ?? "none"}`,
-            ); // TEMP: phase 1 timing
         };
 
         let frame = 0; // pending animation frame, so a burst of scroll events measures once
