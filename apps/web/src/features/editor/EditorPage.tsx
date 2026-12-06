@@ -12,6 +12,7 @@ import useEditorScrollGap from "./hooks/useEditorScrollGap";
 import useWriteLock from "./hooks/useWriteLock";
 import useScrollToBlock from "./hooks/useScrollToBlock";
 import useOutline from "./outline/useOutline";
+import OutlineMinimap from "./outline/OutlineMinimap";
 import Skeleton from "@/components/ui/Skeleton";
 import { useAtomValue } from "jotai";
 import DelayedRender from "@/components/common/DelayedRender";
@@ -87,6 +88,8 @@ const EditorPage = () => {
             {/* Loading/ready state — unified scroll container so title and editor scroll together */}
             {(documentStatus === "loading" || documentStatus === "ready") && (
                 <div ref={scrollRef} className="flex-1 overflow-y-auto">
+                    {/* Document outline: dashes at the right edge, expanding on hover */}
+                    <OutlineMinimap scrollRef={scrollRef} />
                     {/* Centered document column: 880px of text, plus BlockNote's
                         side gutters (54px, where its drag handle sits; 20px on
                         phones), which the title and banner repeat so everything

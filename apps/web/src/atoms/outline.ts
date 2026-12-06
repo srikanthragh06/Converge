@@ -11,8 +11,8 @@ export type OutlineHeading = {
 /** blockId of the outline's first entry, the document title, which is not a block. */
 export const TITLE_ENTRY_ID = "title";
 
-/** The outline is hidden for a document with fewer headings than this. */
-export const MIN_OUTLINE_HEADINGS = 3;
+/** The outline is hidden for a document with fewer headings than this: a document with none has nothing to navigate. */
+export const MIN_OUTLINE_HEADINGS = 1;
 
 /** The open document's headings in document order (title not included). Written only by `useOutline`. */
 export const outlineHeadingsAtom = atom<OutlineHeading[]>([]);
@@ -30,10 +30,18 @@ export const outlineEntriesAtom = atom<OutlineHeading[]>((get) => [
     ...get(outlineHeadingsAtom),
 ]);
 
+/** Headings whose expanded/collapsed state the user flipped from its default. Kept here so it survives the hover card closing; reset per document by `useOutline`. */
+export const outlineToggledIdsAtom = atom<Set<string>>(new Set<string>());
+
+/** Whether the document has enough headings to show an outline at all. */
+export const isOutlineVisibleAtom = atom(
+    (get) => get(outlineHeadingsAtom).length >= MIN_OUTLINE_HEADINGS,
+);
+
 /** Text of the current section for the header breadcrumb, or null above the first heading or when the outline is hidden. */
 export const activeSectionTextAtom = atom<string | null>((get) => {
+    if (!get(isOutlineVisibleAtom)) return null;
     const headings = get(outlineHeadingsAtom);
-    if (headings.length < MIN_OUTLINE_HEADINGS) return null;
     const activeId = get(activeHeadingIdAtom);
     return headings.find((h) => h.blockId === activeId)?.text ?? null;
 });
