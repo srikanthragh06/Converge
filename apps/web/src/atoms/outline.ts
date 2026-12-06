@@ -1,4 +1,5 @@
 import { atom } from "jotai";
+import { atomWithStorage } from "jotai/utils";
 import { openDocumentTitleAtom } from "@/atoms/document";
 
 /** One row of the document outline. */
@@ -45,3 +46,14 @@ export const activeSectionTextAtom = atom<string | null>((get) => {
     const activeId = get(activeHeadingIdAtom);
     return headings.find((h) => h.blockId === activeId)?.text ?? null;
 });
+
+/** Whether the outline is pinned as a column beside the page, remembered across visits. Read on init so the first render doesn't flash the minimap. */
+export const outlinePinnedAtom = atomWithStorage(
+    "converge-outline-pinned",
+    false,
+    undefined,
+    { getOnInit: true },
+);
+
+/** Set by the outline shortcut: the pinned panel focuses its filter input, then clears this. */
+export const outlineFilterFocusRequestAtom = atom(false);

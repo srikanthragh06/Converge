@@ -1,6 +1,7 @@
 import { LuChevronDown, LuChevronRight } from "react-icons/lu";
 import { cn } from "@/lib/utils";
 import type { OutlineRow as OutlineRowData } from "./buildOutlineRows";
+import { splitByQuery } from "./outlineFilter";
 
 const INDENT_STEP_PX = 14; // horizontal indent added per nesting step
 
@@ -12,17 +13,20 @@ const INDENT_STEP_PX = 14; // horizontal indent added per nesting step
  * @param isActive - whether this is the current section
  * @param onSelect - jumps to the heading
  * @param onToggle - expands or collapses the heading's children
+ * @param query - filter text; the parts of the heading that match it are shown in the accent colour
  */
 const OutlineRow = ({
     row,
     isActive,
     onSelect,
     onToggle,
+    query,
 }: {
     row: OutlineRowData;
     isActive: boolean;
     onSelect: () => void;
     onToggle: () => void;
+    query?: string;
 }) => {
     const isEmphasized = row.heading.level <= 1; // the title and H1s read as group labels
 
@@ -63,7 +67,16 @@ const OutlineRow = ({
                     isActive && "text-fg",
                 )}
             >
-                {row.heading.text}
+                {query
+                    ? splitByQuery(row.heading.text, query).map((part, i) => (
+                          <span
+                              key={i}
+                              className={part.isMatch ? "text-gold" : undefined}
+                          >
+                              {part.text}
+                          </span>
+                      ))
+                    : row.heading.text}
             </button>
         </div>
     );

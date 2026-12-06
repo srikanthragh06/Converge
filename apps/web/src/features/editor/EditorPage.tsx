@@ -13,6 +13,7 @@ import useWriteLock from "./hooks/useWriteLock";
 import useScrollToBlock from "./hooks/useScrollToBlock";
 import useOutline from "./outline/useOutline";
 import OutlineMinimap from "./outline/OutlineMinimap";
+import OutlineLayout from "./outline/OutlineLayout";
 import Skeleton from "@/components/ui/Skeleton";
 import { useAtomValue } from "jotai";
 import DelayedRender from "@/components/common/DelayedRender";
@@ -54,7 +55,7 @@ const EditorPage = () => {
 
     return (
         // The editor header draws its own phone top bar once the document is ready.
-        <>
+        <OutlineLayout scrollRef={scrollRef}>
             {documentStatus !== "ready" && <MobileTopBar />}
             {/* ready implies a numeric documentId (useDocumentFetch reports a missing one as notFound) */}
             {documentStatus === "ready" && documentId !== undefined && (
@@ -161,7 +162,7 @@ const EditorPage = () => {
                     </div>
                 </div>
             )}
-        </>
+        </OutlineLayout>
     );
 };
 

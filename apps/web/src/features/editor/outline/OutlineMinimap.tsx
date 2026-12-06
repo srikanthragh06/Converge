@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import {
     activeHeadingIdAtom,
     isOutlineVisibleAtom,
     outlineEntriesAtom,
+    outlinePinnedAtom,
     TITLE_ENTRY_ID,
 } from "@/atoms/outline";
 import { cn } from "@/lib/utils";
@@ -23,7 +24,9 @@ const CLOSE_DELAY_MS = 150; // how long the card stays after the pointer leaves
  * which closes 150 ms after the pointer or focus leaves. Rendered as the
  * first child of the editor's scroll container, in a zero-height sticky box,
  * so it stays put while the page scrolls and needs no wrapper around the
- * scroller. Desktop only, and hidden when the document has no headings.
+ * scroller. Desktop only, hidden when the document has no headings, and
+ * hidden from `xl` up while the outline is pinned (the pinned column
+ * replaces it).
  * @param scrollRef - the editor's scroll container, scrolled when an entry is chosen
  */
 const OutlineMinimap = ({
@@ -34,6 +37,8 @@ const OutlineMinimap = ({
     const isVisible = useAtomValue(isOutlineVisibleAtom);
     const entries = useAtomValue(outlineEntriesAtom);
     const activeId = useAtomValue(activeHeadingIdAtom) ?? TITLE_ENTRY_ID; // above the first heading the title is current
+    const isPinned = useAtomValue(outlinePinnedAtom);
+    const setPinned = useSetAtom(outlinePinnedAtom);
     const [isOpen, setIsOpen] = useState(false); // whether the floating card is showing
     const closeTimerRef = useRef<number | undefined>(undefined); // pending delayed close
 
@@ -60,6 +65,12 @@ const OutlineMinimap = ({
         if (scrollRef.current) scrollToHeading(scrollRef.current, blockId);
     };
 
+    /** Pins the outline and closes the card, so it doesn't reappear open when the outline is unpinned. */
+    const handlePin = () => {
+        setIsOpen(false);
+        setPinned(true);
+    };
+
     if (!isVisible) return null;
 
     const naturalHeight =
@@ -69,7 +80,10 @@ const OutlineMinimap = ({
 
     return (
         <div
-            className="sticky top-0 z-30 hidden h-0 sm:block"
+            className={cn(
+                "sticky top-0 z-30 hidden h-0 sm:block",
+                isPinned && "xl:hidden",
+            )}
             onMouseEnter={open}
             onMouseLeave={scheduleClose}
             onFocus={open}
@@ -110,7 +124,9 @@ const OutlineMinimap = ({
                     ))}
                 </button>
             </div>
-            {isOpen && <OutlineCard onSelect={handleSelect} />}
+            {isOpen && (
+                <OutlineCard onSelect={handleSelect} onPin={handlePin} />
+            )}
         </div>
     );
 };
