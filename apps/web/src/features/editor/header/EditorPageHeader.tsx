@@ -16,6 +16,7 @@ import {
 import { FaRegSave } from "react-icons/fa";
 import { syncStatusAtom, awarenessAtom } from "@/atoms/socket";
 import { authAtom } from "@/atoms/auth";
+import { activeSectionTextAtom } from "@/atoms/outline";
 import { mobileSidebarOpenAtom } from "@/atoms/sidebar";
 import CheckpointHistoryModal from "@/features/editor/checkpointHistoryModal/CheckpointHistoryModal";
 import type { EditorInstance } from "@/features/editor/lib/checkpointDiffUtils";
@@ -124,6 +125,7 @@ const EditorPageHeader = ({
     const syncStatus = useAtomValue(syncStatusAtom); // current sync state from useYjsSync
     const awareness = useAtomValue(awarenessAtom); // presence list for the current document
     const auth = useAtomValue(authAtom); // current user — used to exclude self from the avatar stack
+    const sectionText = useAtomValue(activeSectionTextAtom); // heading the reader is in, shown as the breadcrumb's last segment
     const { togglePin, copyLink, openShare, openDetails, moveToTrash } =
         useDocumentMenuActions(); // ⋯ menu actions, shared with the sidebar's row menu
     const setIsDrawerOpen = useSetAtom(mobileSidebarOpenAtom); // opens the sidebar drawer from the phone bar
@@ -268,6 +270,18 @@ const EditorPageHeader = ({
                                     {title || "Untitled"}
                                 </span>
                             </Tooltip>
+                            {sectionText && (
+                                <>
+                                    <span className="shrink-0 text-fg-muted">
+                                        /
+                                    </span>
+                                    <Tooltip content={sectionText}>
+                                        <span className="truncate text-fg-muted">
+                                            {sectionText}
+                                        </span>
+                                    </Tooltip>
+                                </>
+                            )}
                         </span>
                     )}
                     {accessLevel && (

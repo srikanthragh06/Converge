@@ -11,6 +11,7 @@ import { hasAccess } from "@/lib/utils";
 import useEditorScrollGap from "./hooks/useEditorScrollGap";
 import useWriteLock from "./hooks/useWriteLock";
 import useScrollToBlock from "./hooks/useScrollToBlock";
+import useOutline from "./outline/useOutline";
 import Skeleton from "@/components/ui/Skeleton";
 import { useAtomValue } from "jotai";
 import DelayedRender from "@/components/common/DelayedRender";
@@ -47,6 +48,7 @@ const EditorPage = () => {
     ); // local, per-user write lock toggle (no effect on isEditable itself); also applies canWrite to the editor
 
     const syncStatus = useAtomValue(syncStatusAtom); // current Yjs sync state — drives skeleton vs. editor rendering
+    useOutline(editor, scrollRef); // keeps the document outline atoms (headings, current section) up to date
     useScrollToBlock(documentId); // scrolls to a ?blockId= deep link once the editor's content first becomes visible
 
     return (
