@@ -8,7 +8,7 @@ const INDENT_STEP_PX = 14; // horizontal indent added per nesting step
 /**
  * One line of the outline list: a ▾ / ▸ toggle in the left gutter when the
  * heading has children, and the heading text as a jump button. The current
- * section gets a brass left border and the selected background.
+ * section gets the selected background.
  * @param row - what to show: heading, indent and toggle state
  * @param isActive - whether this is the current section
  * @param onSelect - jumps to the heading
@@ -34,8 +34,8 @@ const OutlineRow = ({
         <div
             aria-current={isActive}
             className={cn(
-                "flex items-start rounded-lg border-l-2 border-transparent",
-                isActive && "border-gold bg-surface-selected",
+                "flex items-start rounded-lg",
+                isActive && "bg-surface-selected",
             )}
             style={{ paddingLeft: row.depth * INDENT_STEP_PX }}
         >

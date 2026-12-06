@@ -146,7 +146,7 @@ const OutlinePanel = ({
                     }
                 />
             </div>
-            <div className="mx-4 mt-3 flex items-center gap-1.5 border-t border-line-subtle pt-3 text-xs text-fg-muted">
+            <div className="mx-4 mt-4 flex items-center gap-1.5 border-t border-line-subtle py-4 text-xs text-fg-muted">
                 {isFiltering ? (
                     <span>↑↓ move · ↵ jump · esc clear</span>
                 ) : (
