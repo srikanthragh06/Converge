@@ -162,7 +162,18 @@ const OutlineList = ({
             if (row.hasChildren && row.isCollapsed) setOpen(blockId, true);
         } else if (e.key === "ArrowLeft") {
             e.preventDefault();
-            if (row.hasChildren && !row.isCollapsed) setOpen(blockId, false);
+            if (row.hasChildren && !row.isCollapsed) {
+                setOpen(blockId, false);
+            } else if (!filtered && row.heading.level > 0) {
+                // Nothing to collapse: go to the parent, the closest earlier row with a lower level (the title is never a parent).
+                for (let i = index - 1; i >= 0; i--) {
+                    const level = rows[i].heading.level;
+                    if (level > 0 && level < row.heading.level) {
+                        focusRow(rows[i].heading.blockId);
+                        break;
+                    }
+                }
+            }
         } else if (e.key === "Enter" && e.target === rowElement) {
             e.preventDefault();
             (onActivate ?? onSelect)(blockId);
