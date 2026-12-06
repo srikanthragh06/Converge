@@ -43,8 +43,10 @@ const OutlineRow = ({
             aria-expanded={row.hasChildren ? !row.isCollapsed : undefined}
             aria-current={isActive}
             className={cn(
-                "flex items-start rounded-lg outline-none focus-visible:ring-1 focus-visible:ring-fg-secondary",
-                isActive && "bg-surface-selected",
+                "group flex items-start rounded-lg outline-none",
+                isActive
+                    ? "bg-surface-selected"
+                    : "focus-visible:bg-surface-hover",
             )}
             style={{ paddingLeft: row.depth * INDENT_STEP_PX }}
         >
@@ -70,7 +72,7 @@ const OutlineRow = ({
                 onClick={onSelect}
                 tabIndex={-1}
                 className={cn(
-                    "min-w-0 flex-1 break-words py-1.5 pr-2 text-left text-[13px] leading-[1.35]",
+                    "min-w-0 flex-1 break-words py-1.5 pr-2 text-left text-[13px] leading-[1.35] group-focus-visible:text-gold",
                     isEmphasized
                         ? "font-semibold text-fg"
                         : "text-fg-secondary",

@@ -31,8 +31,8 @@ export const outlineEntriesAtom = atom<OutlineHeading[]>((get) => [
     ...get(outlineHeadingsAtom),
 ]);
 
-/** Headings whose expanded/collapsed state the user flipped from its default. Kept here so it survives the hover card closing; reset per document by `useOutline`. */
-export const outlineToggledIdsAtom = atom<Set<string>>(new Set<string>());
+/** Headings the user opened (true) or closed (false) themselves, by block id. They win over the default, where a heading is open only if the current section is below it. Kept here so it survives the hover card closing; reset per document by `useOutline`. */
+export const outlineExpansionOverridesAtom = atom<Record<string, boolean>>({});
 
 /** Whether the document has enough headings to show an outline at all. */
 export const isOutlineVisibleAtom = atom(

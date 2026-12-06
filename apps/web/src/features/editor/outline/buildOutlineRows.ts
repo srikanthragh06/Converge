@@ -9,27 +9,30 @@ export type OutlineRow = {
 };
 
 const MAX_INDENT = 3; // deepest visual indent, in steps
-const DEFAULT_COLLAPSED_LEVEL = 4; // children at this level or deeper (H4–H6) start collapsed
 
 /**
  * Turns the flat outline into the rows that are currently visible. A heading
  * is the child of the closest earlier heading with a lower level; the title
- * entry (level 0) is never a parent. Children of H1–H3 start expanded and
- * children of H4+ start collapsed; `toggledIds` flips either default.
+ * entry (level 0) is never a parent. Every heading with children starts
+ * collapsed, except those on the path to the current section, which are open
+ * so the current section is always visible. `expansionOverrides` wins over
+ * that default for the headings the user opened or closed themselves.
  * @param entries - the outline in document order, title first
- * @param toggledIds - headings the user expanded or collapsed from the default
+ * @param activeId - block id of the current section
+ * @param expansionOverrides - per heading, whether the user left it open (true) or closed (false)
  */
 const buildOutlineRows = (
     entries: OutlineHeading[],
-    toggledIds: Set<string>,
+    activeId: string,
+    expansionOverrides: Record<string, boolean>,
 ): OutlineRow[] => {
     const nodes: {
         heading: OutlineHeading;
         parent: number; // index of the parent in nodes, or -1
         depth: number;
         hasChildren: boolean;
+        isOnActivePath: boolean; // whether the current section is somewhere below this heading
         isCollapsed: boolean;
-        firstChildLevel: number;
     }[] = [];
     const openAncestors: number[] = []; // indexes of the headings the next one may nest under
 
@@ -40,8 +43,8 @@ const buildOutlineRows = (
                 parent: -1,
                 depth: 0,
                 hasChildren: false,
+                isOnActivePath: false,
                 isCollapsed: false,
-                firstChildLevel: 0,
             });
             continue;
         }
@@ -56,29 +59,37 @@ const buildOutlineRows = (
             openAncestors.length > 0
                 ? openAncestors[openAncestors.length - 1]
                 : -1;
-        if (parent !== -1 && !nodes[parent].hasChildren) {
-            nodes[parent].hasChildren = true;
-            nodes[parent].firstChildLevel = heading.level;
-        }
+        if (parent !== -1) nodes[parent].hasChildren = true;
         nodes.push({
             heading,
             parent,
             depth: Math.min(openAncestors.length, MAX_INDENT),
             hasChildren: false,
+            isOnActivePath: false,
             isCollapsed: false,
-            firstChildLevel: 0,
         });
         openAncestors.push(nodes.length - 1);
+    }
+
+    // Marks every ancestor of the current section.
+    const activeIndex = nodes.findIndex(
+        (node) => node.heading.blockId === activeId,
+    );
+    if (activeIndex !== -1) {
+        let ancestor = nodes[activeIndex].parent;
+        while (ancestor !== -1) {
+            nodes[ancestor].isOnActivePath = true;
+            ancestor = nodes[ancestor].parent;
+        }
     }
 
     const rows: OutlineRow[] = [];
     const isVisible: boolean[] = [];
     for (let i = 0; i < nodes.length; i++) {
         const node = nodes[i];
-        const startsCollapsed = node.firstChildLevel >= DEFAULT_COLLAPSED_LEVEL;
-        node.isCollapsed =
-            node.hasChildren &&
-            startsCollapsed !== toggledIds.has(node.heading.blockId);
+        const isOpen =
+            expansionOverrides[node.heading.blockId] ?? node.isOnActivePath;
+        node.isCollapsed = node.hasChildren && !isOpen;
         isVisible[i] =
             node.parent === -1 ||
             (isVisible[node.parent] && !nodes[node.parent].isCollapsed);

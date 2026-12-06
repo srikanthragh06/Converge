@@ -3,7 +3,7 @@ import { useAtomValue, useSetAtom, useStore } from "jotai";
 import {
     activeHeadingIdAtom,
     outlineHeadingsAtom,
-    outlineToggledIdsAtom,
+    outlineExpansionOverridesAtom,
     type OutlineHeading,
 } from "@/atoms/outline";
 import { syncStatusAtom } from "@/atoms/socket";
@@ -74,7 +74,7 @@ const useOutline = (
             unsubscribe();
             clearTimeout(timer);
             setHeadings([]);
-            store.set(outlineToggledIdsAtom, new Set()); // a new document starts with the default expansion
+            store.set(outlineExpansionOverridesAtom, {}); // a new document starts with the default expansion
         };
     }, [editor, recompute, setHeadings, store]);
 

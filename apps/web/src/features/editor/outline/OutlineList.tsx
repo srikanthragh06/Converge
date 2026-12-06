@@ -10,7 +10,7 @@ import { useAtom, useAtomValue } from "jotai";
 import {
     activeHeadingIdAtom,
     outlineEntriesAtom,
-    outlineToggledIdsAtom,
+    outlineExpansionOverridesAtom,
     TITLE_ENTRY_ID,
     type OutlineHeading,
 } from "@/atoms/outline";
@@ -52,7 +52,9 @@ const OutlineList = ({
 }) => {
     const entries = useAtomValue(outlineEntriesAtom);
     const activeId = useAtomValue(activeHeadingIdAtom) ?? TITLE_ENTRY_ID; // above the first heading the title is current
-    const [toggledIds, setToggledIds] = useAtom(outlineToggledIdsAtom);
+    const [expansionOverrides, setExpansionOverrides] = useAtom(
+        outlineExpansionOverridesAtom,
+    );
     const [focusedId, setFocusedId] = useState<string | null>(null); // row the keyboard focus last landed on, the one row in the tab order
     const [hasFocus, setHasFocus] = useState(false); // whether keyboard focus is inside the list
     const listRef = useRef<HTMLDivElement>(null); // for scrolling a row into view
@@ -64,8 +66,8 @@ const OutlineList = ({
                 hasChildren: false,
                 isCollapsed: false,
             }));
-        return buildOutlineRows(entries, toggledIds);
-    }, [filtered, entries, toggledIds]);
+        return buildOutlineRows(entries, activeId, expansionOverrides);
+    }, [filtered, entries, activeId, expansionOverrides]);
 
     const focusedRowId = rows.some((row) => row.heading.blockId === focusedId)
         ? focusedId
@@ -106,11 +108,9 @@ const OutlineList = ({
         keepRowInView(listRef.current?.querySelector('[aria-current="true"]'));
     }, [highlightedId]);
 
-    /** Flips one heading between expanded and collapsed. */
-    const toggle = (blockId: string) => {
-        const next = new Set(toggledIds);
-        if (!next.delete(blockId)) next.add(blockId);
-        setToggledIds(next);
+    /** Opens or closes one heading and remembers the choice. */
+    const setOpen = (blockId: string, isOpen: boolean) => {
+        setExpansionOverrides({ ...expansionOverrides, [blockId]: isOpen });
     };
 
     /** Moves keyboard focus to a row and makes it the one in the tab order. */
@@ -159,10 +159,10 @@ const OutlineList = ({
             else onExitUp?.();
         } else if (e.key === "ArrowRight") {
             e.preventDefault();
-            if (row.hasChildren && row.isCollapsed) toggle(blockId);
+            if (row.hasChildren && row.isCollapsed) setOpen(blockId, true);
         } else if (e.key === "ArrowLeft") {
             e.preventDefault();
-            if (row.hasChildren && !row.isCollapsed) toggle(blockId);
+            if (row.hasChildren && !row.isCollapsed) setOpen(blockId, false);
         } else if (e.key === "Enter" && e.target === rowElement) {
             e.preventDefault();
             (onActivate ?? onSelect)(blockId);
@@ -189,7 +189,9 @@ const OutlineList = ({
                     isActive={row.heading.blockId === highlightedId}
                     isTabbable={row.heading.blockId === tabbableId}
                     onSelect={() => onSelect(row.heading.blockId)}
-                    onToggle={() => toggle(row.heading.blockId)}
+                    onToggle={() =>
+                        setOpen(row.heading.blockId, row.isCollapsed)
+                    }
                     query={filtered?.query}
                 />
             ))}
