@@ -14,6 +14,7 @@ import useScrollToBlock from "./hooks/useScrollToBlock";
 import useOutline from "./outline/useOutline";
 import OutlineMinimap from "./outline/OutlineMinimap";
 import OutlineLayout from "./outline/OutlineLayout";
+import OutlineMobileButton from "./outline/OutlineMobileButton";
 import Skeleton from "@/components/ui/Skeleton";
 import { useAtomValue } from "jotai";
 import DelayedRender from "@/components/common/DelayedRender";
@@ -91,6 +92,7 @@ const EditorPage = () => {
                 <div ref={scrollRef} className="flex-1 overflow-y-auto">
                     {/* Document outline: dashes at the right edge, expanding on hover */}
                     <OutlineMinimap scrollRef={scrollRef} editor={editor} />
+                    <OutlineMobileButton scrollRef={scrollRef} />
                     {/* Centered document column: 880px of text, plus BlockNote's
                         side gutters (54px, where its drag handle sits; 20px on
                         phones), which the title and banner repeat so everything
